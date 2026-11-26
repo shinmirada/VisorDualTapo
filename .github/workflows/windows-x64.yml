@@ -1,0 +1,73 @@
+name: Compilar Visor Dual Tapo (Windows x64)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v3.1.0']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: Build net48 / Windows x64
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar SDK para compilar
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependencias
+        shell: pwsh
+        run: dotnet restore .\VisorDualTapo.csproj
+
+      - name: Compilar Release x64
+        shell: pwsh
+        run: dotnet build .\VisorDualTapo.csproj -c Release --no-restore -p:PlatformTarget=x64
+
+      - name: Preparar ZIP portable, comprobar dependencias y generar SHA256
+        shell: pwsh
+        run: .\scripts\Empaquetar.ps1 -Version 3.1.0
+
+      - name: Publicar artefacto descargable de esta ejecucion
+        uses: actions/upload-artifact@v4
+        with:
+          name: VisorDualTapo-3.1.0-Windows-x64
+          path: |
+            release/VisorDualTapo-3.1.0-Windows-x64.zip
+            release/VisorDualTapo-3.1.0-Windows-x64.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  publicar_release:
+    name: Publicar ZIP de v3.1.0
+    needs: compilar
+    if: github.ref == 'refs/tags/v3.1.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Descargar artefactos verificados
+        uses: actions/download-artifact@v4
+        with:
+          name: VisorDualTapo-3.1.0-Windows-x64
+          path: release
+
+      - name: Publicar ZIP y SHA256 en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            "release/VisorDualTapo-3.1.0-Windows-x64.zip" \
+            "release/VisorDualTapo-3.1.0-Windows-x64.zip.sha256" \
+            --repo "${{ github.repository }}" \
+            --title "Visor Dual Tapo ${{ github.ref_name }}" --generate-notes

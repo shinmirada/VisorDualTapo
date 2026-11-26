@@ -1,0 +1,15 @@
+VISOR DUAL TAPO 3.1 - WINDOWS X64
+=================================
+1. Extraer el ZIP COMPLETO. No ejecutar desde el interior del ZIP.
+2. Copiar la carpeta VisorDualTapo a un destino definitivo, por ejemplo C:\VisorDualTapo.
+3. Abrir VisorDualTapo.exe (Windows 10/11 x64, .NET Framework 4.8).
+4. En Ajustes del tecnico, introducir las IP y credenciales RTSP de ambas camaras.
+5. Guardar configuracion, pulsar Iniciar vigilancia y verificar ambos videos.
+6. SOLO DESPUES de situarlo en la carpeta definitiva, habilitar inicio con Windows si se desea.
+7. Para el cliente, usar el boton verde Iniciar vigilancia. F11 pantalla completa; Esc salir.
+
+NO copiar configuracion.json de otro PC: las claves DPAPI quedan ligadas al usuario Windows.
+NO publicar archivos reales de configuracion, claves, capturas de URL RTSP ni redes de clientes.
+El ZIP NO incluye credenciales. No contiene SDK de .NET ni instalador MSI.
+Validar siempre reproduccion y RAM en el PC del negocio antes de dejarlo desatendido.
+Si algo falla, volver a la version 3.0 que haya sido probada o contactar al tecnico.
