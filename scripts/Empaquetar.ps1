@@ -11,6 +11,16 @@ if (Test-Path $carpeta) { Remove-Item $carpeta -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
 New-Item $carpeta -ItemType Directory | Out-Null
 Get-ChildItem -LiteralPath $salida -Force | Copy-Item -Destination $carpeta -Recurse -Force
+# La distribucion se compila solo para x64. Se eliminan otras arquitecturas.
+$libvlcRaiz = Join-Path $carpeta 'libvlc'
+if (!(Test-Path (Join-Path $libvlcRaiz 'win-x64'))) { throw 'Falta libvlc/win-x64 en la salida.' }
+foreach ($arquitectura in @('win-x86', 'win-arm64')) {
+    $rutaOpcional = Join-Path $libvlcRaiz $arquitectura
+    if (Test-Path $rutaOpcional) { Remove-Item -LiteralPath $rutaOpcional -Recurse -Force }
+}
+# Los simbolos de depuracion y las bibliotecas de enlace no se usan en tiempo de ejecucion.
+Get-ChildItem -LiteralPath $carpeta -Filter '*.pdb' -File -Recurse | Remove-Item -Force
+Get-ChildItem -LiteralPath $libvlcRaiz -Filter '*.lib' -File -Recurse | Remove-Item -Force
 # El paquete NuGet ubica las bibliotecas nativas en libvlc/win-x64.
 # No asumir que con copiar solo el .exe VLC funcionara.
 $dllVlc = Get-ChildItem -Path $carpeta -Filter 'libvlc.dll' -Recurse -File

@@ -38,13 +38,12 @@ jobs:
         shell: pwsh
         run: .\scripts\Empaquetar.ps1 -Version 3.1.0
 
-      - name: Publicar artefacto descargable de esta ejecucion
+      # upload-artifact ya crea un ZIP: se sube la carpeta portable, NO otro ZIP.
+      - name: Publicar artefacto portable sin ZIP anidado
         uses: actions/upload-artifact@v4
         with:
           name: VisorDualTapo-3.1.0-Windows-x64
-          path: |
-            release/VisorDualTapo-3.1.0-Windows-x64.zip
-            release/VisorDualTapo-3.1.0-Windows-x64.zip.sha256
+          path: release/VisorDualTapo/
           if-no-files-found: error
           retention-days: 30
 
@@ -56,11 +55,23 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Descargar artefactos verificados
+      - name: Descargar los archivos portables
         uses: actions/download-artifact@v4
         with:
           name: VisorDualTapo-3.1.0-Windows-x64
-          path: release
+          path: release/VisorDualTapo
+
+      - name: Crear ZIP de GitHub Releases y SHA256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $carpeta = Join-Path $PWD 'release/VisorDualTapo'
+          if (!(Test-Path (Join-Path $carpeta 'VisorDualTapo.exe'))) { throw 'Falta el EXE en el artefacto.' }
+          if (!(Test-Path (Join-Path $carpeta 'libvlc/win-x64/plugins'))) { throw 'Faltan plugins LibVLC x64.' }
+          $zip = Join-Path $PWD 'release/VisorDualTapo-3.1.0-Windows-x64.zip'
+          Compress-Archive -LiteralPath $carpeta -DestinationPath $zip -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path -Leaf $zip)" | Set-Content -Path "$zip.sha256" -Encoding ascii
 
       - name: Publicar ZIP y SHA256 en GitHub Releases
         env:
